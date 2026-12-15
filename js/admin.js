@@ -239,6 +239,49 @@ function avHtml(n, sz){
   return `<span class="av mono ${p.shape === "circle" ? "circle" : p.shape === "square" ? "square" : ""}" style="--sz:${sz}px;${p.color !== "#8b919b" ? "--av-c:" + p.color : ""}">${esc(ini)}</span>`;
 }
 function paintPreview(n){ const el = document.querySelector(`[data-prev="${CSS.escape(n)}"]`); if(el) el.innerHTML = [72, 46, 24].map(s => avHtml(n, s)).join(""); }
+/* shrink anything big, keeping transparency: WebP holds an alpha channel */
+async function shrink(file){
+  let blob = file, type = file.type || "image/png", ext = (file.name.split(".").pop() || "png").toLowerCase();
+  try{
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 640 / Math.max(bmp.width, bmp.height));
+    if(k < 1 || type !== "image/webp"){
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const b = await new Promise(r => c.toBlob(r, "image/webp", 0.9));
+      if(b && b.type === "image/webp"){ blob = b; type = "image/webp"; ext = "webp"; }
+    }
+  }catch(e){ /* keep the original */ }
+  return {blob, type, ext};
+}
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+async function putFile(path, blob, type){
+  const {error} = await A.sb.storage.from(AVATAR_BUCKET).upload(path, blob, {contentType:type, cacheControl:"31536000", upsert:false});
+  if(error){ toast(error.message, true); return null; }
+  return A.sb.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+const galleryOf = n => String(playerVal(A.draft, n, "gallery") || "").split(/\s+/).filter(Boolean);
+/* hologram photos: each one has its background taken out, then joins the list */
+async function addGallery(n, files){
+  if(typeof FGTA_CUT === "undefined") return toast("Cutout tool didn't load", true);
+  let done = 0, raw = 0;
+  for(const file of files){
+    toast(`Hologram photo ${done + 1} of ${files.length}: taking the background out…`);
+    const s = await shrink(file);
+    const url = URL.createObjectURL(s.blob);
+    const cut = await FGTA_CUT.cut(url, 640);
+    URL.revokeObjectURL(url);
+    const t = Date.now();
+    const link = cut ? await putFile(`avatars/${slug(n)}-holo-${t}.webp`, cut, "image/webp")
+                     : await putFile(`avatars/${slug(n)}-photo-${t}.${s.ext}`, s.blob, s.type);
+    if(!link) continue;
+    if(!cut) raw++;
+    setVal("p:" + n, "gallery", galleryOf(n).concat(cut ? link : link + "#raw").join("\n"));
+    done++;
+    repaint("players");
+  }
+  toast(`${done} hologram photo${done === 1 ? "" : "s"} added${raw ? ` (${raw} with no person found, kept as is)` : ""} — publish to show them`);
+}
 async function uploadAvatar(n, file){
   toast("Uploading…");
   let blob = file, type = file.type || "image/png", ext = (file.name.split(".").pop() || "png").toLowerCase();
@@ -286,7 +329,11 @@ function playersPanel(){
       <button class="b sm" data-a="clear-av" data-n="${esc(n)}">Remove picture</button>
       ${playerVal(A.draft, n, "avatar") ? `<button class="b sm" data-a="mk-holo" data-n="${esc(n)}">${playerVal(A.draft, n, "holo") ? "Remake" : "Make"} hologram cutout</button>
       ${playerVal(A.draft, n, "holo") ? `<span class="prev chk" style="justify-content:center"><img src="${esc(playerVal(A.draft, n, "holo"))}" alt="" style="height:72px;width:auto"></span>` : ""}` : ""}
-      <span class="mu" style="font-size:10px;text-align:center">PNG/WebP with a transparent background works; choose shape “cutout” to stand them on the row.</span></div>
+      <span class="mu" style="font-size:10px;text-align:center">PNG/WebP with a transparent background works; choose shape “cutout” to stand them on the row.</span>
+      <div class="gal-h">Hologram photos <span class="mu">${galleryOf(n).length}</span></div>
+      ${galleryOf(n).length ? `<div class="gal chk">${galleryOf(n).map((u, i) => `<span class="gal-i"><img src="${esc(u.replace(/#raw$/, ""))}" alt="" loading="lazy">${/#raw$/.test(u) ? '<em title="no person found; shown with its background">raw</em>' : ""}<button type="button" data-a="gal-rm" data-n="${esc(n)}" data-i="${i}" title="Remove">×</button></span>`).join("")}</div>` : ""}
+      <label class="b sm" style="cursor:pointer">Add hologram photos<input type="file" multiple accept="image/png,image/webp,image/jpeg" data-gallery="${esc(n)}" hidden></label>
+      <span class="mu" style="font-size:10px;text-align:center">Backgrounds come out automatically. The hologram picks a different one for each highlight, and changes daily.</span></div>
     <div class="pl-f">${FGTA_PLAYER_FIELDS.map(f => fieldRow("p:" + n, f, playerVal(A.draft, n, f[0]), playerVal(A.pub, n, f[0]))).join("")}</div></div>`).join("");
   return pan("players", "P01", "Players", `${names().length} on the league`,
     `<div class="tools"><input class="in" id="newPl" placeholder="add a name (before their first game)"><button class="b sm" data-a="add-pl">Add</button></div>${body}`, true);
@@ -530,6 +577,7 @@ document.addEventListener("change", e => {
   if(t.dataset.key && t.dataset.type === "select") onControl(t, t.value);
   if(t.dataset.mf && t.dataset.mf !== "text"){ A.mf[t.dataset.mf] = t.value; repaint("games"); }
   if(t.dataset.upload && t.files[0]) uploadAvatar(t.dataset.upload, t.files[0]);
+  if(t.dataset.gallery && t.files.length) addGallery(t.dataset.gallery, [...t.files]);
 });
 document.addEventListener("keydown", e => {
   if(e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)){ e.preventDefault(); const q = $("q"); if(q) q.focus(); }
@@ -576,6 +624,7 @@ document.addEventListener("click", async e => {
     case "add-pl": { const n = $("newPl").value.trim(); if(!n) return; A.draft.players[n] = A.draft.players[n] || {display:n}; saveDraft(); repaint("players"); return; }
     case "clear-av": setVal("p:" + el.dataset.n, "avatar", ""); setVal("p:" + el.dataset.n, "holo", ""); repaint("players"); return;
     case "mk-holo": makeHolo(el.dataset.n); return;
+    case "gal-rm": { const g = galleryOf(el.dataset.n); g.splice(Number(el.dataset.i), 1); setVal("p:" + el.dataset.n, "gallery", g.join("\n")); repaint("players"); return; }
     case "new-ev": A.newEv = true; A.editEv = null; repaint("events"); return;
     case "edit-ev": A.editEv = id; A.newEv = false; repaint("events"); return;
     case "cancel-ev": A.editEv = null; A.newEv = false; repaint("events"); return;

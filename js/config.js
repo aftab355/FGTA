@@ -271,6 +271,8 @@ const FGTA_PLAYER_FIELDS = [
   ["code",     "text",  "3-letter code (score strip)", ""],
   ["avatar",   "text",  "Picture URL", ""],
   ["holo",     "text",  "Hologram picture (background removed — made on upload)", ""],
+  ["gallery",  "area",  "Hologram photos (one link per line — add them with “Add hologram photos”)", ""],
+  ["galleryPfp","bool", "Profile picture is also one of the hologram photos", false],
   ["shape",    "select","Picture shape", "rounded", {opts:["circle","rounded","square","cutout"]}],
   ["fit",      "select","Picture fit", "cover", {opts:["cover","contain"]}],
   ["zoom",     "range", "Zoom (%)", 100, {min:50, max:250, step:1}],
