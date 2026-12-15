@@ -530,6 +530,18 @@ function queueCut(url){
   ("requestIdleCallback" in window) ? requestIdleCallback(go, {timeout:4000}) : setTimeout(go, 1500);
 }
 
+/* every picture a player's hologram can show: the gallery the admin built
+   (cutouts, one per line; "#raw" marks one kept with its background), plus
+   the profile picture when there is no gallery or the admin asked for it */
+function holoPhotos(n){
+  const p = playerCfg(n);
+  const list = String(p.gallery || "").split(/\s+/).filter(u => /^https?:\/\//.test(u))
+    .map(u => /#raw$/.test(u) ? {src:u.replace(/#raw$/, ""), cut:false} : {src:u, cut:true});
+  if(!list.length || p.galleryPfp){ const h = holoSrc(n); if(h) list.push(h); }
+  return list;
+}
+const hashStr = t => { let h = 2166136261; for(const ch of String(t)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+
 /* ---- highlights: the hologram cycles through what is worth shouting about ----
    Each reads this season's games; before the first one, last season's. */
 function hlScope(){
@@ -635,8 +647,8 @@ function highlights(){
     return out;
   });
 }
-function holoFigure(n){
-  const h = holoSrc(n);
+function holoFigure(n, h){
+  if(h === undefined) h = holoSrc(n);
   if(h){
     const p = playerCfg(n);
     const img = `<img src="${esc(h.src)}" alt="" decoding="async" style="${esc(`--px:${p.x}%;--py:${p.y}%`)}">`;
@@ -665,9 +677,12 @@ function wSpotlight(){
   if(!hl.length) return "";
   if(!(UI.spotIdx < hl.length)) UI.spotIdx = 0;
   const i = UI.spotIdx, rot = Math.max(4, Number(C("spotlight.rotate")) || 9);
+  /* a different photo on each of a player's slides, and a fresh pick each day */
+  const seen = {}, today = Math.floor(Date.now() / DAY);
+  const photo = n => { const ph = holoPhotos(n); if(!ph.length) return null; const k = seen[n] = (seen[n] || 0) + 1; return ph[(hashStr(n) + today + k - 1) % ph.length]; };
   const slides = hl.map((h, k) => `<div class="slide ${k === i ? "on" : ""}" data-i="${k}" aria-hidden="${k !== i}">
     <div class="spot-h"><span class="spot-k">${esc(h.kick)}</span><span class="spot-m">${esc(h.sub || "")}</span></div>
-    <div class="holo"><div class="holo-grid"></div><div class="holo-beam"></div>${holoFigure(h.name)}
+    <div class="holo"><div class="holo-grid"></div><div class="holo-beam"></div>${holoFigure(h.name, photo(h.name))}
       <div class="holo-base"><i></i><i></i><i></i></div>
       <span class="holo-c tl"></span><span class="holo-c tr"></span><span class="holo-c bl"></span><span class="holo-c br"></span>
       <div class="holo-id"><span>${esc(C("brand.name"))} · ID</span><b>${esc(code(h.name))}</b></div>
