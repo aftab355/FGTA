@@ -17,7 +17,7 @@ The live site is now a small app, not one 2.4 MB file:
 
 **Settings vs data in the command centre.** Settings (colours, wording, tabs, scoring numbers, player pictures and statuses) change a draft in your browser. *Preview draft* shows it on the real site; *Publish* writes it to `site_config.config.v27` for everyone (the 2026 studio's keys in that row are kept). Data (games, events, posts, schedule, court reports) are database rows and change when you save them.
 
-**Player pictures.** Upload in Players. Pictures are shrunk to 640 px WebP, which keeps transparency, and stored in the `comment-images` bucket under `avatars/`. Choose shape *cutout* for a transparent PNG to stand on the row without a frame.
+**Player pictures.** Run [docs/storage-policies.sql](docs/storage-policies.sql) in Supabase first: without it anyone can upload to or delete from the picture bucket. Then upload in Players. Pictures are shrunk to 640 px WebP, which keeps transparency, and stored in the `comment-images` bucket under `avatars/`. Choose shape *cutout* for a transparent PNG to stand on the row without a frame.
 
 ---
 
