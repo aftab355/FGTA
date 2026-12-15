@@ -521,3 +521,48 @@ html[data-fx="off"] .holo-beam,html[data-fx="off"] .holo-grid{display:none}
   .phead .h-xl{font-size:4.4rem}
   .hero .h-xl{font-size:4.2rem}
 }
+
+/* ---------- highlights: tabs, stacked slides, the re-projection between them ---------- */
+.spot-tabs{display:flex;gap:2px;margin:-4px -6px 10px;overflow-x:auto;scrollbar-width:none}
+.spot-tabs::-webkit-scrollbar{display:none}
+.spot-tabs button{position:relative;flex:1 0 auto;border:0;background:rgba(255,255,255,.03);color:var(--mu);padding:7px 8px 8px;border-radius:3px;
+  font:700 .6rem var(--fb);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden}
+.spot-tabs button:hover{color:var(--tx);background:rgba(255,255,255,.06)}
+.spot-tabs button.on{color:var(--accent-ink);background:var(--accent)}
+.spot-tabs button i{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--accent-ink);opacity:.5}
+.spot-tabs button.on i{animation:tabfill var(--rot,9s) linear forwards}
+.spot:hover .spot-tabs button.on i{animation-play-state:paused}
+@keyframes tabfill{to{width:100%}}
+.spot-slides{display:grid}
+.slide{grid-area:1/1;min-width:0;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .35s}
+html[data-fx="full"] .slide.on .holo-fig{animation:materialize .9s cubic-bezier(.2,.8,.2,1) both,float 6s ease-in-out .9s infinite}
+html[data-fx="full"] .slide.on .holo-base{animation:basein .6s ease-out both}
+html[data-fx="full"] .slide.on .spot-nm{animation:namein .6s .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes materialize{
+  0%{opacity:0;clip-path:inset(100% 0 0 0);filter:brightness(3) blur(3px)}
+  45%{opacity:1;clip-path:inset(0 0 0 0);filter:brightness(1.8) blur(1px)}
+  55%{transform:rotateX(var(--rx)) rotateY(var(--ry)) skewX(-6deg)}
+  62%{transform:rotateX(var(--rx)) rotateY(var(--ry)) skewX(4deg)}
+  100%{opacity:1;clip-path:inset(0 0 0 0);filter:none}}
+@keyframes basein{from{opacity:0;width:20%}}
+@keyframes namein{from{opacity:0;transform:translateX(-14px);letter-spacing:.2em}}
+.holo-vs{position:absolute;left:14px;top:14px;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  font:600 .56rem var(--fb);letter-spacing:.16em;text-transform:uppercase;color:var(--mu)}
+.holo-vs .av{filter:grayscale(1) brightness(.8);box-shadow:0 0 0 1px var(--line)}
+.holo-vs b{font:800 1rem/1 var(--fd);color:var(--tx);text-decoration:line-through;text-decoration-color:var(--live);text-decoration-thickness:2px}
+/* a clean cutout fills the projection instead of sitting in a vignette */
+.holo-fig.cut{width:88%;height:92%;margin-bottom:24px}
+.holo-fig.cut .holo-img img{object-position:50% 100%}
+@media (prefers-reduced-motion:reduce){ .slide.on *{animation:none!important} }
+
+.holo-fig.cut .holo-img:first-child::after{-webkit-mask:var(--src) 50% 100%/contain no-repeat;mask:var(--src) 50% 100%/contain no-repeat}
+/* a cutout's sweep: a bright band through the person only */
+.holo-fig.cut .holo-sweep{display:none}
+.holo-fig.cut::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--holo) 60%,#fff) 50%,transparent) 0 -30%/100% 16% no-repeat;opacity:.55;
+  -webkit-mask:var(--src) 50% 100%/contain no-repeat;mask:var(--src) 50% 100%/contain no-repeat}
+html[data-fx="full"] .holo-fig.cut::before{animation:sweepbg 3.6s cubic-bezier(.5,0,.5,1) infinite}
+html[data-fx="lite"] .holo-fig.cut::before,html[data-fx="off"] .holo-fig.cut::before{display:none}
+@keyframes sweepbg{0%{background-position:0 -30%}70%,100%{background-position:0 130%}}
+.holo-vs{left:24px;top:22px}
