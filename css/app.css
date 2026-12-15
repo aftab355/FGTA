@@ -3,8 +3,8 @@
    palette; nothing below hard-codes a hue except as that fallback. */
 :root{
   --accent:#d4f53c; --accent-ink:#0a0b0d;
-  --bg:#0a0b0d; --s1:#121418; --s2:#191c21; --line:#24282f;
-  --tx:#eceef1; --mu:#8b919b; --live:#ff4d4d; --good:#4ade80; --warn:#fbbf24;
+  --bg:#0e1116; --s1:#161a21; --s2:#1e232b; --line:#2a3039;
+  --tx:#f1f3f6; --mu:#9aa1ac; --holo:#5ef0ff; --stage:0px; --live:#ff4d4d; --good:#4ade80; --warn:#fbbf24;
   --r:6px; --pad:16px; --gap:16px;
   --rail:68px; --rail-open:240px; --left:260px; --right:330px; --maxw:1480px;
   --fd:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
@@ -329,4 +329,195 @@ html[data-density="comfy"] .stand td{padding:16px 12px}
   .fgrid{grid-template-columns:1fr}
   .pop{position:fixed;left:12px;right:12px;width:auto;top:calc(var(--hdr) + 6px)}
   .foot{padding-bottom:100px}
+}
+
+
+/* =================================================================
+   DESKTOP STAGE — the parts only a big screen draws.
+   data-fx: full (everything moves) · lite (still, no glitch) · off.
+   Nothing below 961px uses any of it; phones never pay for it.
+   ================================================================= */
+.col-s{display:none}
+.stage-bg,.phead{display:none}
+
+@media (min-width:961px){
+  /* a touch more light in every panel: a top sheen, a lifted edge */
+  .card,.hero{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 120px),var(--s1);
+    box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px -18px rgba(0,0,0,.7)}
+  .card,.hero,.phead{position:relative;transition:border-color .2s,transform .2s}
+  .card:hover{border-color:#353c47}
+  .card-h{background:linear-gradient(90deg,rgba(255,255,255,.025),transparent)}
+  .card-h .h::before{content:"";display:inline-block;width:3px;height:.9em;margin-right:9px;vertical-align:-1px;background:var(--accent);border-radius:1px;transform:skewX(-14deg)}
+  .hdr{background:rgba(14,17,22,.82);box-shadow:0 1px 0 rgba(255,255,255,.03)}
+  .hdr::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--accent) 50%,transparent);background-size:40% 100%;background-repeat:no-repeat;opacity:.7}
+  .strip{background:linear-gradient(180deg,#12151b,#0f1217)}
+  .tile{transition:background .15s}
+  .tile.count .big{color:var(--accent);text-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+  .btn.pri{box-shadow:0 0 0 0 transparent,0 6px 22px -8px color-mix(in srgb,var(--accent) 70%,transparent);transition:box-shadow .2s,transform .1s}
+  .btn.pri:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent),0 8px 28px -6px color-mix(in srgb,var(--accent) 80%,transparent)}
+  .btn.pri:active{transform:translateY(1px)}
+  .stand tbody tr.lead td{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 60%)}
+  .stand tbody tr.lead .rk{text-shadow:0 0 16px color-mix(in srgb,var(--accent) 60%,transparent)}
+  .stand tbody tr.click{transition:background .15s}
+  .wm{-webkit-text-stroke:1px rgba(255,255,255,.08)}
+
+  /* ---------- backdrop: a court in perspective, two slow lights, the wordmark ---------- */
+  html[data-backdrop="on"] .stage-bg{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+    background:radial-gradient(120% 80% at 50% -10%,#1a2029 0%,var(--bg) 55%)}
+  .sb-court{position:absolute;left:50%;bottom:-18vh;width:150vh;height:75vh;margin-left:-75vh;
+    transform:perspective(900px) rotateX(64deg);transform-origin:50% 100%;opacity:.55;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 780' fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2'%3E%3Crect x='2' y='2' width='356' height='776'/%3E%3Cpath d='M47 2v776M313 2v776M47 210h266M47 570h266M180 210v360M2 390h356'/%3E%3C/svg%3E") center/contain no-repeat;
+    -webkit-mask:linear-gradient(0deg,#000 20%,transparent 85%);mask:linear-gradient(0deg,#000 20%,transparent 85%)}
+  .sb-glow{position:absolute;width:60vw;height:60vw;border-radius:50%;filter:blur(90px);opacity:.11;will-change:transform}
+  .sb-glow.a{left:-18vw;top:-22vw;background:var(--accent)}
+  .sb-glow.b{right:-22vw;bottom:-30vw;background:var(--holo);opacity:.1}
+  .sb-word{position:absolute;right:2vw;bottom:-4vw;font:italic 800 24vw/1 var(--fd);letter-spacing:-.03em;color:transparent;
+    -webkit-text-stroke:1px rgba(255,255,255,.035);user-select:none;white-space:nowrap}
+  html[data-fx="full"] .sb-glow.a{animation:drift-a 26s ease-in-out infinite alternate}
+  html[data-fx="full"] .sb-glow.b{animation:drift-b 32s ease-in-out infinite alternate}
+  body{background:var(--bg)}
+  html[data-backdrop="on"] body{background:transparent}
+  html[data-backdrop="on"]{background:var(--bg)}
+
+  /* ---------- page title ---------- */
+  .phead{display:block;overflow:hidden;padding:26px 28px 22px;border:1px solid var(--line);border-radius:calc(var(--r) + 2px);
+    background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 10%,var(--s1)) 0%,var(--s1) 45%,var(--s1) 100%)}
+  .phead .kick b{color:var(--accent)}
+  .phead .h-xl{font-size:clamp(2.6rem,3.6vw,4rem);margin-top:8px;font-style:italic}
+  .phead-wm{position:absolute;right:-8px;top:-30px;font:italic 800 170px/1 var(--fd);text-transform:uppercase;color:transparent;
+    -webkit-text-stroke:1px rgba(255,255,255,.06);pointer-events:none;white-space:nowrap}
+  .phead-st{display:flex;gap:34px;margin-top:16px;flex-wrap:wrap}
+  .phead-st div{display:flex;flex-direction:column}
+  .phead-st .num{font-size:1.8rem;line-height:1}
+  .phead-st span{font:600 .64rem var(--fb);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-top:5px}
+  .phead-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;
+    background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 0%,transparent) 70%)}
+  html[data-fx="full"] .phead-bar{background-size:200% 100%;animation:bar 6s linear infinite}
+
+  /* pointer light on panels (full fx only; the JS sets --mx/--my) */
+  html[data-fx="full"] .card::after,html[data-fx="full"] .phead::after,html[data-fx="full"] .hero::after{content:"";position:absolute;inset:0;pointer-events:none;
+    border-radius:inherit;opacity:0;transition:opacity .3s;
+    background:radial-gradient(420px circle at var(--mx,50%) var(--my,0),rgba(255,255,255,.045),transparent 60%)}
+  html[data-fx="full"] .card:hover::after,html[data-fx="full"] .phead:hover::after,html[data-fx="full"] .hero:hover::after{opacity:1}
+
+  /* entrance when you change page (not on background refreshes) */
+  html[data-fx="full"] .main[data-enter] > *{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  html[data-fx="full"] .main[data-enter] > *:nth-child(2){animation-delay:.06s}
+  html[data-fx="full"] .main[data-enter] > *:nth-child(3){animation-delay:.12s}
+  html[data-fx="full"] .main[data-enter] > *:nth-child(n+4){animation-delay:.18s}
+
+  .empty{padding:44px var(--pad)}
+}
+
+/* ---------- the spotlight card + hologram ---------- */
+.spot{position:relative;border:1px solid var(--line);border-radius:calc(var(--r) + 2px);overflow:hidden;padding:14px 16px 16px;
+  background:radial-gradient(120% 70% at 50% 62%,color-mix(in srgb,var(--holo) 14%,transparent),transparent 70%),
+    linear-gradient(180deg,#141922,#0d1015);
+  box-shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 18px 40px -20px rgba(0,0,0,.8);--rx:0deg;--ry:0deg}
+.spot::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1px;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--holo) 60%,transparent),transparent 35%,transparent 65%,color-mix(in srgb,var(--accent) 50%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.spot-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.spot-k{font:800 .95rem/1 var(--fd);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.spot-m{white-space:nowrap;font:600 .62rem var(--fb);letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.holo{position:relative;height:300px;margin:8px -4px 0;perspective:700px;display:grid;place-items:end center}
+.col-s .holo{height:clamp(340px,42vh,460px)}
+.holo-grid{position:absolute;left:-20%;right:-20%;bottom:0;height:46%;transform:perspective(300px) rotateX(62deg);transform-origin:50% 100%;
+  background-image:linear-gradient(color-mix(in srgb,var(--holo) 30%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--holo) 30%,transparent) 1px,transparent 1px);
+  background-size:26px 26px;-webkit-mask:radial-gradient(60% 90% at 50% 100%,#000,transparent 75%);mask:radial-gradient(60% 90% at 50% 100%,#000,transparent 75%);opacity:.5}
+.holo-beam{position:absolute;left:50%;bottom:22px;width:78%;height:92%;transform:translateX(-50%);
+  background:linear-gradient(0deg,color-mix(in srgb,var(--holo) 34%,transparent),transparent 85%);
+  clip-path:polygon(38% 100%,62% 100%,100% 0,0 0);filter:blur(6px);opacity:.55}
+.holo-fig{position:relative;z-index:2;width:76%;height:86%;margin-bottom:30px;transform-style:preserve-3d;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s ease-out}
+.holo-img{position:absolute;inset:0}
+.holo-img{--edge:radial-gradient(50% 50% at 50% 46%,#000 45%,transparent 100%);
+  -webkit-mask:var(--edge),repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.35) 2px 3px);-webkit-mask-composite:source-in;
+  mask:var(--edge),repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.35) 2px 3px);mask-composite:intersect;overflow:hidden}
+.holo-fig.cut .holo-img{--edge:linear-gradient(0deg,transparent 0,#000 24%)}
+.holo-img img{width:100%;height:100%;object-fit:cover;object-position:var(--px,50%) var(--py,30%);
+  filter:grayscale(1) contrast(1.15) brightness(1.15)}
+.holo-fig.cut .holo-img img{object-fit:contain;object-position:50% 100%}
+/* the tint: the picture is grey; the colour comes from a layer over it */
+.holo-img:first-child::after{content:"";position:absolute;inset:0;background:var(--holo);mix-blend-mode:color;opacity:.85;pointer-events:none}
+.holo-fig.pic{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--holo) 55%,transparent))}
+.holo-img.chroma{mix-blend-mode:screen;opacity:0}
+.holo-img.chroma.r img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.8)}
+.holo-img.chroma.b img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(160deg) brightness(.8)}
+.holo-fig.sil svg{width:100%;height:100%;filter:drop-shadow(0 0 8px var(--holo));
+  -webkit-mask:repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.4) 2px 3px);mask:repeating-linear-gradient(0deg,#000 0 2px,rgba(0,0,0,.4) 2px 3px)}
+.holo-sweep{position:absolute;left:0;right:0;height:18%;top:-20%;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.4) 50%,transparent);mix-blend-mode:screen}
+.holo-sweep-r{transform:translateY(-50px)}
+.holo-base{position:absolute;left:50%;bottom:28px;width:64%;aspect-ratio:1;z-index:1;
+  transform:translate(-50%,50%) perspective(500px) rotateX(76deg)}
+.holo-base i{position:absolute;inset:0;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--holo) 70%,transparent);
+  box-shadow:0 0 16px color-mix(in srgb,var(--holo) 50%,transparent),inset 0 0 12px color-mix(in srgb,var(--holo) 40%,transparent)}
+.holo-base i:nth-child(2){inset:12%;border-style:dashed;border-width:2px;opacity:.75}
+.holo-base i:nth-child(3){inset:30%;background:color-mix(in srgb,var(--holo) 50%,transparent);filter:blur(3px)}
+.holo-c{position:absolute;width:14px;height:14px;border:0 solid color-mix(in srgb,var(--holo) 70%,transparent);z-index:5}
+.holo-c.tl{left:8px;top:6px;border-width:1.5px 0 0 1.5px}.holo-c.tr{right:8px;top:6px;border-width:1.5px 1.5px 0 0}
+.holo-c.bl{left:8px;bottom:6px;border-width:0 0 1.5px 1.5px}.holo-c.br{right:8px;bottom:6px;border-width:0 1.5px 1.5px 0}
+.holo-id{position:absolute;right:28px;top:14px;z-index:5;text-align:right;font:600 .56rem var(--fb);letter-spacing:.16em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--holo) 80%,#fff)}
+.holo-id b{display:block;font:800 1.5rem/1 var(--fd);letter-spacing:.04em;margin-top:2px;text-shadow:0 0 12px var(--holo)}
+.spot-nm{position:relative;margin-top:6px;font:italic 800 2.3rem/.95 var(--fd);text-transform:var(--caps);letter-spacing:.01em}
+.col-s .spot-nm{font-size:2.9rem}
+.spot-note{color:var(--mu);font-size:.84rem;margin-top:6px}
+.spot-st{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:14px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.spot-st div{background:#10141a;padding:9px 8px;display:flex;flex-direction:column;align-items:center}
+.spot-st .num{font-size:1.25rem;line-height:1}
+.spot-st span{font:600 .56rem var(--fb);letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-top:4px;white-space:nowrap}
+
+/* motion: full fx only */
+html[data-fx="full"] .holo-fig{animation:float 6s ease-in-out infinite}
+html[data-fx="full"] .holo-fig.sil svg{animation:scan1 1.2s linear infinite,flicker 5.5s steps(1) infinite}
+html[data-fx="full"] .holo-img.chroma.r{animation:chroma-r 5.5s steps(1) infinite}
+html[data-fx="full"] .holo-img.chroma.b{animation:chroma-b 5.5s steps(1) infinite}
+
+html[data-fx="full"] .holo-img:first-child{animation:scan 1.2s linear infinite,flicker 5.5s steps(1) infinite}
+html[data-fx="full"] .holo-sweep{animation:sweep 3.6s cubic-bezier(.5,0,.5,1) infinite}
+html[data-fx="full"] .holo-sweep-r{animation:sweep-r 3.6s cubic-bezier(.5,0,.5,1) infinite}
+html[data-fx="full"] .holo-base i:nth-child(2){animation:spin 9s linear infinite}
+html[data-fx="full"] .holo-beam{animation:beam 3s ease-in-out infinite}
+html[data-fx="lite"] .holo-sweep,html[data-fx="off"] .holo-sweep,html[data-fx="lite"] .holo-sweep-r,html[data-fx="off"] .holo-sweep-r{display:none}
+html[data-fx="off"] .holo-beam,html[data-fx="off"] .holo-grid{display:none}
+
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes scan{to{-webkit-mask-position:0 0,0 3px;mask-position:0 0,0 3px}}
+@keyframes scan1{to{-webkit-mask-position:0 3px;mask-position:0 3px}}
+@keyframes sweep{0%{top:-20%}70%,100%{top:105%}}
+@keyframes sweep-r{0%{transform:translateY(-50px)}70%,100%{transform:translateY(250px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes beam{0%,100%{opacity:.45}50%{opacity:.7}}
+@keyframes flicker{0%,100%{opacity:1;transform:none}91%{opacity:.55;transform:translateX(2px) skewX(-4deg)}92%{opacity:1;transform:translateX(-3px)}93%{opacity:.8;transform:none}97%{opacity:1}}
+@keyframes chroma-r{0%,100%{opacity:0;transform:none}91%{opacity:.7;transform:translateX(-5px);clip-path:inset(30% 0 45% 0)}92%{opacity:.6;transform:translateX(4px);clip-path:inset(60% 0 20% 0)}93%{opacity:0}}
+@keyframes chroma-b{0%,100%{opacity:0;transform:none}91%{opacity:.7;transform:translateX(5px);clip-path:inset(10% 0 70% 0)}92%{opacity:.6;transform:translateX(-4px);clip-path:inset(50% 0 30% 0)}93%{opacity:0}}
+@keyframes drift-a{to{transform:translate(14vw,10vw) scale(1.15)}}
+@keyframes drift-b{to{transform:translate(-12vw,-8vw) scale(1.2)}}
+@keyframes bar{to{background-position:-200% 0}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .spot *,.stage-bg *,.phead *,.main[data-enter] > *{animation:none!important}
+}
+
+/* ---------- wide screens: the hologram gets its own column ---------- */
+@media (min-width:1600px){
+  html[data-stage="on"]{--stage:330px}
+  html[data-stage="on"] .wrap{max-width:calc(var(--maxw) + var(--stage) + 22px);
+    grid-template-columns:var(--stage) var(--left) minmax(0,1fr) var(--right)}
+  html[data-stage="on"][data-left="off"] .wrap{grid-template-columns:var(--stage) minmax(0,1fr) var(--right)}
+  html[data-stage="on"][data-right="off"] .wrap{grid-template-columns:var(--stage) var(--left) minmax(0,1fr)}
+  html[data-stage="on"][data-left="off"][data-right="off"] .wrap{grid-template-columns:var(--stage) minmax(0,1fr);max-width:calc(980px + var(--stage) + 22px)}
+  html[data-stage="on"] .col-s{display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(var(--hdr) + 16px)}
+  html[data-sticky="off"] .col-s{position:static}
+}
+@media (min-width:2100px){
+  html[data-stage="on"]{--stage:390px}
+  .wrap{max-width:calc(var(--maxw) + 160px)}
+  html[data-stage="on"] .wrap{max-width:calc(var(--maxw) + var(--stage) + 22px + 160px);
+    grid-template-columns:var(--stage) calc(var(--left) + 30px) minmax(0,1fr) calc(var(--right) + 40px)}
+  .phead .h-xl{font-size:4.4rem}
+  .hero .h-xl{font-size:4.2rem}
 }

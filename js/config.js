@@ -34,17 +34,17 @@ const FGTA_SCHEMA = [
     ["brand.italic",      "bool",  "Italic wordmark",         true],
     ["brand.tabTitle",    "text",  "Browser tab title ({page} = view)", "{page} · FGTA"],
     ["brand.watermark",   "bool",  "Big FGTA watermark on the ladder", true],
-    ["brand.themeColor",  "color", "Phone browser bar colour", "#0a0b0d"]
+    ["brand.themeColor",  "color", "Phone browser bar colour", "#0e1116"]
   ]},
   {id:"theme", title:"Colour", note:"One accent. Everything else is greyscale on purpose.", fields:[
     ["theme.accent",   "color", "Accent",              "#d4f53c"],
     ["theme.accentInk","color", "Text on accent",      "#0a0b0d"],
-    ["theme.bg",       "color", "Page background",     "#0a0b0d"],
-    ["theme.surface",  "color", "Panel",               "#121418"],
-    ["theme.surface2", "color", "Panel, raised",       "#191c21"],
-    ["theme.line",     "color", "Hairlines",           "#24282f"],
-    ["theme.text",     "color", "Text",                "#eceef1"],
-    ["theme.muted",    "color", "Secondary text",      "#8b919b"],
+    ["theme.bg",       "color", "Page background",     "#0e1116"],
+    ["theme.surface",  "color", "Panel",               "#161a21"],
+    ["theme.surface2", "color", "Panel, raised",       "#1e232b"],
+    ["theme.line",     "color", "Hairlines",           "#2a3039"],
+    ["theme.text",     "color", "Text",                "#f1f3f6"],
+    ["theme.muted",    "color", "Secondary text",      "#9aa1ac"],
     ["theme.live",     "color", "Live / alert",        "#ff4d4d"],
     ["theme.good",     "color", "Court open",          "#4ade80"],
     ["theme.warn",     "color", "Court filling",       "#fbbf24"],
@@ -72,6 +72,16 @@ const FGTA_SCHEMA = [
     ["layout.sticky",      "bool", "Header stays on screen", true],
     ["layout.footer",      "bool", "Footer", true],
     ["layout.footerText",  "text", "Footer text", "FGTA · est. 2026"]
+  ]},
+  {id:"spotlight", title:"Spotlight & effects", note:"Desktop only. Phones never draw any of this.", fields:[
+    ["spotlight.show",     "bool",  "Player of the month hologram", true],
+    ["spotlight.player",   "text",  "Player of the month (blank = most points in the last 30 days)", ""],
+    ["spotlight.title",    "text",  "Spotlight heading", "Player of the month"],
+    ["spotlight.note",     "text",  "Line under the name (optional)", ""],
+    ["spotlight.tint",     "select","Hologram colour", "cyan", {opts:["cyan","accent","gold","white"]}],
+    ["spotlight.fx",       "select","Desktop effects", "full", {opts:["full","lite","off"]}],
+    ["spotlight.backdrop", "bool",  "Court backdrop behind the page", true],
+    ["spotlight.pageHero", "bool",  "Big page titles", true]
   ]},
   {id:"strip", title:"Score strip", note:"The ESPN-style bar of results across the top.", fields:[
     ["strip.show",       "bool",  "Show score strip", true],

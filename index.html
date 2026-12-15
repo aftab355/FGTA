@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FGTA</title>
 <meta name="description" content="FGTA tennis ladder — standings, results and the 2027 season.">
-<meta name="theme-color" content="#0a0b0d">
+<meta name="theme-color" content="#0e1116">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fzmuixlxnhervxzrinbh.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link id="fontCss" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&display=swap">
-<link rel="stylesheet" href="/css/app.css?v=27.1">
+<link rel="stylesheet" href="/css/app.css?v=27.2">
 <style id="customCss"></style>
 </head>
 <body>
+<div class="stage-bg" id="stageBg" aria-hidden="true"><div class="sb-court"></div><div class="sb-glow a"></div><div class="sb-glow b"></div><div class="sb-word" id="stageWord"></div></div>
 <aside class="rail" id="rail" aria-label="Sections">
   <a class="rail-brand" href="#ladder" aria-label="FGTA home"><span class="mark" data-mark></span><span class="word" data-word></span></a>
   <nav id="railNav"></nav>
@@ -41,6 +42,7 @@
     <button class="strip-arrow" type="button" aria-label="Later" data-strip="1">&#8250;</button>
   </section>
   <div class="wrap" id="wrap">
+    <aside class="col-s" id="colS" aria-label="Spotlight"></aside>
     <aside class="col-l" id="colL"></aside>
     <main class="main" id="main"><div class="card"><div class="empty">Loading the ladder…</div></div></main>
     <aside class="col-r" id="colR"></aside>
@@ -51,8 +53,8 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="modal-b" id="modalB"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/js/config.js?v=27.1"></script>
-<script src="/js/engine.js?v=27.1"></script>
-<script src="/js/app.js?v=27.1"></script>
+<script src="/js/config.js?v=27.2"></script>
+<script src="/js/engine.js?v=27.2"></script>
+<script src="/js/app.js?v=27.2"></script>
 </body>
 </html>
