@@ -9,6 +9,7 @@ The live site is now a small app, not one 2.4 MB file:
 | `js/config.js` | The one list of every setting. The site reads each with `C("key")`; the command centre draws a control for each. `test/config-schema.test.js` fails if a setting is never read. |
 | `admin.html`, `js/admin.js` | The command centre. It is a separate page, so it adds nothing to the public site's download or layout. |
 | `2026.html` | The whole 2026 app, kept as it was: the point tracker, video studio, streaming and everything else not carried over. |
+| `functions/api/`, `_headers` | Cloudflare Pages hosting: the two server functions and response headers. Setup: [docs/cloudflare.md](docs/cloudflare.md). Netlify still works from `netlify/`; the function logic is shared. |
 
 **Points.** The ladder is the race engine (wins add points, losses never cost any). It is still labelled "Elo" on the site; the label is a setting. The 2026 season's classic Elo table is in Archive, replayed from the same log with the same engine, so its numbers match the 2026 site exactly.
 
@@ -16,7 +17,7 @@ The live site is now a small app, not one 2.4 MB file:
 
 **Settings vs data in the command centre.** Settings (colours, wording, tabs, scoring numbers, player pictures and statuses) change a draft in your browser. *Preview draft* shows it on the real site; *Publish* writes it to `site_config.config.v27` for everyone (the 2026 studio's keys in that row are kept). Data (games, events, posts, schedule, court reports) are database rows and change when you save them.
 
-**Player pictures.** Upload in Players. Pictures are shrunk to 640 px WebP, which keeps transparency, and stored in the `comment-images` bucket under `avatars/`. Choose shape *cutout* for a transparent PNG to stand on the row without a frame.
+**Player pictures.** Run [docs/storage-policies.sql](docs/storage-policies.sql) in Supabase first: without it anyone can upload to or delete from the picture bucket. Then upload in Players. Pictures are shrunk to 640 px WebP, which keeps transparency, and stored in the `comment-images` bucket under `avatars/`. Choose shape *cutout* for a transparent PNG to stand on the row without a frame.
 
 ---
 

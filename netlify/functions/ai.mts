@@ -16,12 +16,15 @@ const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-haiku-4-5-20251001";
 const MAX_PROMPT_LEN = 1000;
 
-export default async (req: Request) => {
+/* Host-neutral, like youtube.mts: Netlify passes process.env (below),
+   Cloudflare Pages passes its env binding (functions/api/ai.ts). */
+export type Env = { ANTHROPIC_API_KEY?: string };
+export async function handle(req: Request, env: Env) {
   if (req.method !== "POST") {
     return Response.json({ error: "bad_method" }, { status: 405 });
   }
 
-  const key = process.env.ANTHROPIC_API_KEY || "";
+  const key = env.ANTHROPIC_API_KEY || "";
   if (!key) {
     return Response.json(
       { error: "not_configured", detail: "ANTHROPIC_API_KEY is not set on this deploy" },
@@ -74,6 +77,8 @@ export default async (req: Request) => {
   } catch (e: any) {
     return Response.json({ error: "upstream", detail: String(e?.message || e) }, { status: 200 });
   }
-};
+}
+
+export default (req: Request) => handle(req, process.env as Env);
 
 export const config = { path: "/api/ai" };
