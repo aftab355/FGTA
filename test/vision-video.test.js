@@ -14,7 +14,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.webm':'video/webm','.j
             '.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml'};
 
 function serve(rq,rs){
-  let rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'index.html';
+  let rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'2026.html';
   let f = rel.startsWith('match-av') ? path.join(SCRATCH,rel) : path.join(APP,rel);
   if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){ rs.writeHead(404); return rs.end(); }
   const size=fs.statSync(f).size, type=MIME[path.extname(f)]||'application/octet-stream';
@@ -43,7 +43,7 @@ if(!fs.existsSync(path.join(SCRATCH,'match-av.webm'))){
   const page=await browser.newPage();
   const errs=[];
   page.on('pageerror',e=>errs.push(e.message));
-  await page.goto('http://127.0.0.1:'+port+'/index.html',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+port+'/2026.html',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(2500);
 
   const defined=await page.evaluate(()=>({

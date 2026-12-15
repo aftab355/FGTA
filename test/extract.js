@@ -2,15 +2,24 @@
    run the shipped code rather than a copy of it that can drift. If a sentinel
    moves, this throws rather than silently testing nothing. */
 const fs=require('fs'), path=require('path');
-const APP=path.join(__dirname,'..','index.html');
+/* The 2027 site ships its engines in js/engine.js; everything that was not
+   carried over (video, scoring, the kit, the palette…) still lives in the
+   2026 app, preserved whole as 2026.html. A region is read from the first
+   file that has it, so the engines the live site runs are the ones tested. */
+const APP=path.join(__dirname,'..','2026.html');
+const SOURCES=[path.join(__dirname,'..','js','engine.js'), APP];
 
 function region(name){
-  const src=fs.readFileSync(APP,'utf8');
   const a=`/* ==== ${name}-START ====`, b=`/* ==== ${name}-END ==== */`;
-  const i=src.indexOf(a), j=src.indexOf(b);
-  if(i<0) throw new Error('sentinel '+a+' not found in index.html');
-  if(j<i) throw new Error('sentinel '+b+' not found after '+a);
-  return src.slice(i, j+b.length);
+  for(const file of SOURCES){
+    if(!fs.existsSync(file)) continue;
+    const src=fs.readFileSync(file,'utf8');
+    const i=src.indexOf(a), j=src.indexOf(b);
+    if(i<0) continue;
+    if(j<i) throw new Error('sentinel '+b+' not found after '+a+' in '+path.basename(file));
+    return src.slice(i, j+b.length);
+  }
+  throw new Error('sentinel '+a+' not found in '+SOURCES.map(f=>path.basename(f)).join(' or '));
 }
 function loadCore(){
   const code=region('AV-CORE');
