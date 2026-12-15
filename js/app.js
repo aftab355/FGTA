@@ -502,34 +502,147 @@ function wTop(){
 const HOLO_TINT = {cyan:"#5ef0ff", gold:"#ffd36b", white:"#dfeaff"};
 const DESK = window.matchMedia("(min-width:1281px)");   // the left column exists
 const WIDE = window.matchMedia("(min-width:1600px)");   // room for a column of its own
-function spotlightPick(){
-  const forced = String(C("spotlight.player") || "").trim();
-  if(forced) return {name:roster().find(n => same(n, forced)) || forced, kick:C("spotlight.title"), month:true};
-  /* auto: most points earned in the last 30 days */
-  const since = Date.now() - 30 * DAY, tally = {};
-  table().forEach(p => p.log.forEach(x => {
-    if(x.kind !== "adjust" && x.pts > 0 && new Date(x.at).getTime() >= since) tally[p.name] = (tally[p.name] || 0) + x.pts;
-  }));
-  const best = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
-  if(best) return {name:best, kick:C("spotlight.title"), month:true};
-  /* a quiet month (the offseason): last season's number one holds the stage */
-  const last = archiveElo().filter(p => visible(p.name))[0];
-  return last ? {name:last.name, kick:"2026 ladder #1", month:false, rating:last.rating} : null;
+/* ---- hologram pictures: a stored cutout, else one made here once and kept ---- */
+const CUT_KEY = "fgta27:cut:";
+const CUTS = {};                 // avatar url -> data url (or false: tried, no person found)
+let _cutBusy = false;
+function holoSrc(n){
+  const p = playerCfg(n);
+  if(p.holo) return {src:p.holo, cut:true};
+  if(!p.avatar) return null;
+  if(p.shape === "cutout") return {src:p.avatar, cut:true};
+  if(!(p.avatar in CUTS)){ const c = store(CUT_KEY + p.avatar); if(c !== null && c !== undefined) CUTS[p.avatar] = c; }
+  if(CUTS[p.avatar]) return {src:CUTS[p.avatar], cut:true};
+  if(CUTS[p.avatar] === undefined && C("spotlight.cutout") && C("spotlight.fx") !== "off" && typeof FGTA_CUT !== "undefined") queueCut(p.avatar);
+  return {src:p.avatar, cut:false};
 }
-function monthRecord(n){
-  const since = Date.now() - 30 * DAY; let w = 0, l = 0;
-  approved().forEach(m => {
-    if(dOf(m).getTime() < since || !(same(m.p1, n) || same(m.p2, n))) return;
-    const o = Number(m.outcome); if(o === 0.5) return;
-    if((o === 1) === same(m.p1, n)) w++; else l++;
+function queueCut(url){
+  if(_cutBusy) return;
+  _cutBusy = true;
+  const go = async () => {
+    const blob = await FGTA_CUT.cut(url, 560);
+    const d = blob ? await FGTA_CUT.toDataUrl(blob) : null;
+    CUTS[url] = d || false;
+    try{ localStorage.setItem(CUT_KEY + url, JSON.stringify(d || false)); }catch(e){ /* full: keep it for this visit */ }
+    _cutBusy = false;
+    render();                    // the next picture, if any, queues from here
+  };
+  ("requestIdleCallback" in window) ? requestIdleCallback(go, {timeout:4000}) : setTimeout(go, 1500);
+}
+
+/* ---- highlights: the hologram cycles through what is worth shouting about ----
+   Each reads this season's games; before the first one, last season's. */
+function hlScope(){
+  const live = seasonGames().length > 0;
+  return {live, games:live ? seasonGames() : archiveGames(), tag:live ? season().short : "2026"};
+}
+const winnerOf = m => { const o = Number(m.outcome); return o === 0.5 ? null : o === 1 ? m.p1 : m.p2; };
+const loserOf = m => { const o = Number(m.outcome); return o === 0.5 ? null : o === 1 ? m.p2 : m.p1; };
+function recOf(n, games){
+  let w = 0, l = 0, d = 0;
+  games.forEach(m => { if(!(same(m.p1, n) || same(m.p2, n))) return; const x = winnerOf(m); if(!x) d++; else if(same(x, n)) w++; else l++; });
+  return {w, l, d, txt:`${w}–${l}${d ? "–" + d : ""}`};
+}
+/* a plain Elo replay, only to ask "who was expected to lose, and won" */
+function upsetOf(games){
+  const R = {}, r = n => R[n] == null ? 1000 : R[n];
+  let best = null;
+  games.filter(countsForAnalysis).forEach(m => {
+    const a = r(m.p1), b = r(m.p2), ea = 1 / (1 + Math.pow(10, (b - a) / 400)), o = Number(m.outcome);
+    const w = winnerOf(m);
+    if(w){
+      const chance = same(w, m.p1) ? ea : 1 - ea;
+      if(chance < .5 && (!best || chance < best.chance)) best = {m, w, l:loserOf(m), chance};
+    }
+    R[m.p1] = a + 32 * (o - ea); R[m.p2] = b + 32 * ((1 - o) - (1 - ea));
   });
-  return {w, l};
+  return best;
+}
+function streakOf(games){
+  const cur = {}, best = {};
+  games.forEach(m => {
+    const w = winnerOf(m);
+    [m.p1, m.p2].forEach(n => { cur[n] = w && same(w, n) ? (cur[n] || 0) + 1 : 0; if(cur[n] > (best[n] || {n:0}).n) best[n] = {n:cur[n], at:m.created_at}; });
+  });
+  return Object.keys(best).filter(visible).map(n => ({name:n, n:best[n].n, at:best[n].at})).sort((a, b) => b.n - a.n || new Date(b.at) - new Date(a.at))[0];
+}
+function highlights(){
+  return once("hl", () => {
+    const S = hlScope(), out = [], rows = table();
+    const archRank = archiveElo().filter(p => visible(p.name));
+    const arch = n => archRank.findIndex(p => same(p.name, n));
+    /* player of the month: the admin's pick, else most points in 30 days */
+    if(C("spotlight.potm")){
+      const forced = String(C("spotlight.player") || "").trim();
+      let name = forced ? roster().find(n => same(n, forced)) || forced : null, pts = 0;
+      if(!name){
+        const since = Date.now() - 30 * DAY, tally = {};
+        rows.forEach(p => p.log.forEach(x => { if(x.kind !== "adjust" && x.pts > 0 && new Date(x.at).getTime() >= since) tally[p.name] = (tally[p.name] || 0) + x.pts; }));
+        name = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]; pts = name ? tally[name] : 0;
+      }
+      if(name){
+        const since = Date.now() - 30 * DAY, mr = recOf(name, approved().filter(m => dOf(m).getTime() >= since)), row = rows.find(p => same(p.name, name));
+        out.push({id:"potm", tab:"Month", kick:C("spotlight.title"), name, sub:fmtD(Date.now(), {month:"long", year:"numeric"}),
+          stats:S.live ? [[mr.txt, "last 30 days"], [pts ? "+" + fmtN(pts) : fmtN(row ? row.points : 0), C("scoring.label")], [row && row.rank ? "#" + row.rank : "–", "rank"]]
+                       : [[recOf(name, archiveGames()).txt, "2026"], [arch(name) >= 0 ? fmtN(archRank[arch(name)].rating) : "–", "2026 Elo"], [arch(name) >= 0 ? "#" + (arch(name) + 1) : "–", "2026 rank"]]});
+      }
+    }
+    /* MVP: top of the table (or of last season's) */
+    if(C("spotlight.mvp")){
+      const lead = S.live ? rows.find(p => p.rank === 1 && p.points > 0) : archRank[0];
+      if(lead){
+        const rc = recOf(lead.name, S.games), pct = rc.w + rc.l ? Math.round(100 * rc.w / (rc.w + rc.l)) : 0;
+        const gap = S.live ? (rows[1] ? lead.points - rows[1].points : 0) : (archRank[1] ? lead.rating - archRank[1].rating : 0);
+        out.push({id:"mvp", tab:"MVP", kick:S.live ? "Season MVP" : "2026 MVP", name:lead.name, sub:S.live ? "Top of the ladder" : "Finished #1",
+          stats:[[fmtN(S.live ? lead.points : lead.rating), S.live ? C("scoring.label") : "Elo"], [rc.txt, S.live ? "record" : "2026 record"], [pct + "%", "won"]],
+          line:gap > 0 ? `${fmtN(gap)} clear of #2` : ""});
+      }
+    }
+    /* champion: the latest finished event */
+    if(C("spotlight.champ")){
+      const done = tournaments.map(t => ({t, r:raceEventResult(t, approved(), countsForAnalysis)})).filter(x => x.r && (S.live ? !isArchive(x.t) : true)).sort((a, b) => b.r.endedAt - a.r.endedAt)[0];
+      if(done){
+        const g = approved().filter(m => m.tournament_id === done.t.id), rc = recOf(done.r.champion, g);
+        out.push({id:"champ", tab:"Champion", kick:"Champion", name:done.r.champion, sub:done.t.name,
+          stats:[[rc.txt, "in the event"], [done.r.field, "players"], ["TS " + done.r.tier, "tier"]],
+          line:done.r.runnerUp ? `Beat ${disp(done.r.runnerUp)} to the title` : ""});
+      }
+    }
+    /* the upset: the least likely win */
+    if(C("spotlight.upset")){
+      const u = upsetOf(S.games);
+      if(u){
+        const f = orient(u.m);
+        out.push({id:"upset", tab:"Upset", kick:"Top upset" + (S.live ? "" : " · 2026"), name:u.w, sub:fmtD(u.m.created_at, {month:"short", day:"numeric", year:"numeric"}),
+          vs:u.l, line:`Beat ${disp(u.l)}${f.pairs.length ? " " + f.pairs.map(p => p.a + "–" + p.b).join(", ") : ""}`,
+          stats:[[Math.round(u.chance * 100) + "%", "win chance"], [f.pairs.map(p => p.a + "-" + p.b).join(" ") || "W", "score"], [disp(u.l), "beat"]]});
+      }
+    }
+    /* hot streak: the longest run of wins */
+    if(C("spotlight.streak")){
+      const st = streakOf(S.games);
+      if(st && st.n >= 2) out.push({id:"streak", tab:"Streak", kick:"Hot streak" + (S.live ? "" : " · 2026"), name:st.name, sub:"Wins in a row",
+        stats:[[st.n, "straight wins"], [recOf(st.name, S.games).txt, S.live ? "record" : "2026 record"], [fmtD(st.at), "latest"]]});
+    }
+    /* workhorse: most games played */
+    if(C("spotlight.busy")){
+      const cnt = {};
+      S.games.forEach(m => { cnt[m.p1] = (cnt[m.p1] || 0) + 1; cnt[m.p2] = (cnt[m.p2] || 0) + 1; });
+      const top = Object.keys(cnt).filter(visible).sort((a, b) => cnt[b] - cnt[a])[0];
+      if(top && cnt[top] >= 3) out.push({id:"busy", tab:"Workhorse", kick:"Workhorse" + (S.live ? "" : " · 2026"), name:top, sub:"Most games played",
+        stats:[[cnt[top], "games"], [recOf(top, S.games).txt, S.live ? "record" : "2026 record"], [new Set(S.games.filter(m => same(m.p1, top) || same(m.p2, top)).map(m => same(m.p1, top) ? m.p2 : m.p1)).size, "opponents"]]});
+    }
+    return out;
+  });
 }
 function holoFigure(n){
-  const p = playerCfg(n);
-  if(p.avatar){
-    const img = `<img src="${esc(p.avatar)}" alt="" decoding="async" style="${esc(`--px:${p.x}%;--py:${p.y}%`)}">`;
-    return `<div class="holo-fig pic ${p.shape === "cutout" ? "cut" : ""}"><div class="holo-img">${img}<i class="holo-sweep"></i></div>
+  const h = holoSrc(n);
+  if(h){
+    const p = playerCfg(n);
+    const img = `<img src="${esc(h.src)}" alt="" decoding="async" style="${esc(`--px:${p.x}%;--py:${p.y}%`)}">`;
+    /* a cutout's tint and sweep follow its outline, not its rectangle */
+    const shape = h.cut ? ` style="${esc(`--src:url("${h.src}")`)}"` : "";
+    return `<div class="holo-fig pic ${h.cut ? "cut" : ""}"${shape}><div class="holo-img">${img}<i class="holo-sweep"></i></div>
       <div class="holo-img chroma r">${img}</div><div class="holo-img chroma b">${img}</div></div>`;
   }
   /* no picture yet: a wireframe bust carrying the player's initials */
@@ -548,26 +661,38 @@ function holoFigure(n){
 }
 function wSpotlight(){
   if(!C("spotlight.show") || !DESK.matches) return "";
-  const pick = safe(spotlightPick, null);
-  if(!pick) return "";
-  const n = pick.name, row = table().find(p => same(p.name, n)), mr = monthRecord(n);
-  const quiet = !seasonGames().length;   // before the first game, this season's numbers are all zeros
-  const arch = archiveElo().filter(p => visible(p.name)), ai = arch.findIndex(p => same(p.name, n));
-  if(quiet && ai >= 0 && pick.rating == null) pick.rating = arch[ai].rating;
-  const stats = pick.month && !quiet
-    ? [[`${mr.w}–${mr.l}`, "last 30 days"], [row && row.rank ? "#" + row.rank : "–", "rank"], [fmtN(row ? row.points : 0), C("scoring.label")]]
-    : [[pick.rating != null ? fmtN(pick.rating) : "–", "2026 Elo"], [row ? `${row.career.w}–${row.career.l}${row.career.d ? "–" + row.career.d : ""}` : "–", "all-time"], [ai >= 0 ? "#" + (ai + 1) : "–", "2026 rank"]];
-  const month = pick.month ? fmtD(Date.now(), {month:"long", year:"numeric"}) : "Holding the stage";
-  return `<section class="spot" aria-label="${esc(pick.kick)}: ${esc(disp(n))}">
-    <div class="spot-h"><span class="spot-k">${esc(pick.kick)}</span><span class="spot-m">${esc(month)}</span></div>
-    <div class="holo"><div class="holo-grid"></div><div class="holo-beam"></div>${holoFigure(n)}
+  const hl = safe(highlights, []);
+  if(!hl.length) return "";
+  if(!(UI.spotIdx < hl.length)) UI.spotIdx = 0;
+  const i = UI.spotIdx, rot = Math.max(4, Number(C("spotlight.rotate")) || 9);
+  const slides = hl.map((h, k) => `<div class="slide ${k === i ? "on" : ""}" data-i="${k}" aria-hidden="${k !== i}">
+    <div class="spot-h"><span class="spot-k">${esc(h.kick)}</span><span class="spot-m">${esc(h.sub || "")}</span></div>
+    <div class="holo"><div class="holo-grid"></div><div class="holo-beam"></div>${holoFigure(h.name)}
       <div class="holo-base"><i></i><i></i><i></i></div>
       <span class="holo-c tl"></span><span class="holo-c tr"></span><span class="holo-c bl"></span><span class="holo-c br"></span>
-      <div class="holo-id"><span>${esc(C("brand.name"))} · ID</span><b>${esc(code(n))}</b></div></div>
-    <div class="spot-nm">${esc(disp(n))}</div>
-    ${C("spotlight.note") ? `<div class="spot-note">${esc(C("spotlight.note"))}</div>` : ""}
-    <div class="spot-st">${stats.map(([v, k]) => `<div><b class="num">${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div></section>`;
+      <div class="holo-id"><span>${esc(C("brand.name"))} · ID</span><b>${esc(code(h.name))}</b></div>
+      ${h.vs ? `<div class="holo-vs"><span>beat</span>${av(h.vs, 34)}<b>${esc(code(h.vs))}</b></div>` : ""}</div>
+    <div class="spot-nm">${esc(disp(h.name))}</div>
+    ${h.line || (h.id === "potm" && C("spotlight.note")) ? `<div class="spot-note">${esc(h.id === "potm" && C("spotlight.note") ? C("spotlight.note") : h.line)}</div>` : ""}
+    <div class="spot-st">${h.stats.map(([v, k]) => `<div><b class="num">${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div></div>`).join("");
+  const tabs = hl.length < 2 ? "" : `<div class="spot-tabs" role="tablist">${hl.map((h, k) => `<button type="button" role="tab" class="${k === i ? "on" : ""}" data-act="spot" data-i="${k}" aria-selected="${k === i}">${esc(h.tab)}<i></i></button>`).join("")}</div>`;
+  return `<section class="spot" style="--rot:${rot}s" aria-label="Highlights">${tabs}<div class="spot-slides">${slides}</div></section>`;
 }
+/* the rotation lives in the DOM, so a background refresh never interrupts it */
+let _spotT = 0;
+function spotGo(i){
+  const el = document.querySelector(".spot"); if(!el) return;
+  const sl = el.querySelectorAll(".slide"), tb = el.querySelectorAll(".spot-tabs button");
+  if(sl.length < 2) return;
+  i = (i + sl.length) % sl.length; UI.spotIdx = i; _spotT = 0;
+  sl.forEach((s, k) => { s.classList.toggle("on", k === i); s.setAttribute("aria-hidden", k !== i); });
+  tb.forEach((b, k) => { b.classList.remove("on"); void b.offsetWidth; b.classList.toggle("on", k === i); b.setAttribute("aria-selected", k === i); });
+}
+setInterval(() => {
+  const el = document.querySelector(".spot");
+  if(!el || document.hidden || el.matches(":hover")) return;
+  if(++_spotT >= Math.max(4, Number(C("spotlight.rotate")) || 9)) spotGo((UI.spotIdx || 0) + 1);
+}, 1000);
 
 /* ---- the big title across the top of a page (desktop) ---- */
 function pageHead(v){
@@ -1097,6 +1222,7 @@ document.addEventListener("click", async e => {
   if(el.dataset.strip){ $("stripSc").scrollBy({left:Number(el.dataset.strip) * 540}); return; }
   const a = el.dataset.act;
   if(a === "row"){ UI.open[el.dataset.name] = !UI.open[el.dataset.name]; render(true); }
+  else if(a === "spot"){ spotGo(Number(el.dataset.i)); }
   else if(a === "open"){ UI.open[el.dataset.key] = !UI.open[el.dataset.key]; render(true); }
   else if(a === "yt"){ UI.open["yt" + el.dataset.id] = true; render(true); }
   else if(a === "court-toggle"){ UI.courtOpen = !UI.courtOpen; renderCourtHdr(); if(UI.courtOpen){ await courtLive(); renderCourtHdr(); } }

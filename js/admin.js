@@ -258,14 +258,34 @@ async function uploadAvatar(n, file){
   if(error) return toast(error.message, true);
   const url = A.sb.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
   setVal("p:" + n, "avatar", url);
+  setVal("p:" + n, "holo", "");
   repaint("players");
-  toast("Picture set — publish to show it");
+  toast("Picture set — making the hologram cutout…");
+  await makeHolo(n, true);
+}
+/* the hologram picture: the same upload with its background taken out,
+   stored so visitors' browsers never have to do it themselves */
+async function makeHolo(n, quiet){
+  const src = playerVal(A.draft, n, "avatar");
+  if(!src) return toast("Upload a picture first", true);
+  if(typeof FGTA_CUT === "undefined") return toast("Cutout tool didn't load", true);
+  if(!quiet) toast("Taking the background out… (first time loads the model, ~25 MB)");
+  const blob = await FGTA_CUT.cut(src, 640);
+  if(!blob) return toast("Couldn't find a person in that picture — the hologram will use it as it is", true);
+  const path = `avatars/${n.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-holo-${Date.now()}.webp`;
+  const {error} = await A.sb.storage.from(AVATAR_BUCKET).upload(path, blob, {contentType:"image/webp", cacheControl:"31536000", upsert:false});
+  if(error) return toast(error.message, true);
+  setVal("p:" + n, "holo", A.sb.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl);
+  repaint("players");
+  toast("Hologram cutout ready — publish to show it");
 }
 function playersPanel(){
   const body = names().map(n => `<div class="pl" data-find="${esc(n.toLowerCase())} player">
     <div class="pl-a"><div class="nm">${esc(n)}</div><div class="prev chk" data-prev="${esc(n)}">${[72, 46, 24].map(s => avHtml(n, s)).join("")}</div>
       <label class="b sm" style="cursor:pointer">Upload picture<input type="file" accept="image/png,image/webp,image/jpeg,image/gif" data-upload="${esc(n)}" hidden></label>
       <button class="b sm" data-a="clear-av" data-n="${esc(n)}">Remove picture</button>
+      ${playerVal(A.draft, n, "avatar") ? `<button class="b sm" data-a="mk-holo" data-n="${esc(n)}">${playerVal(A.draft, n, "holo") ? "Remake" : "Make"} hologram cutout</button>
+      ${playerVal(A.draft, n, "holo") ? `<span class="prev chk" style="justify-content:center"><img src="${esc(playerVal(A.draft, n, "holo"))}" alt="" style="height:72px;width:auto"></span>` : ""}` : ""}
       <span class="mu" style="font-size:10px;text-align:center">PNG/WebP with a transparent background works; choose shape “cutout” to stand them on the row.</span></div>
     <div class="pl-f">${FGTA_PLAYER_FIELDS.map(f => fieldRow("p:" + n, f, playerVal(A.draft, n, f[0]), playerVal(A.pub, n, f[0]))).join("")}</div></div>`).join("");
   return pan("players", "P01", "Players", `${names().length} on the league`,
@@ -554,7 +574,8 @@ document.addEventListener("click", async e => {
       download("fgta-games.csv", [cols.join(",")].concat(A.d.matches.map(m => cols.map(c => JSON.stringify(m[c] == null ? "" : m[c])).join(","))).join("\n"), "text/csv"); return;
     }
     case "add-pl": { const n = $("newPl").value.trim(); if(!n) return; A.draft.players[n] = A.draft.players[n] || {display:n}; saveDraft(); repaint("players"); return; }
-    case "clear-av": setVal("p:" + el.dataset.n, "avatar", ""); repaint("players"); return;
+    case "clear-av": setVal("p:" + el.dataset.n, "avatar", ""); setVal("p:" + el.dataset.n, "holo", ""); repaint("players"); return;
+    case "mk-holo": makeHolo(el.dataset.n); return;
     case "new-ev": A.newEv = true; A.editEv = null; repaint("events"); return;
     case "edit-ev": A.editEv = id; A.newEv = false; repaint("events"); return;
     case "cancel-ev": A.editEv = null; A.newEv = false; repaint("events"); return;

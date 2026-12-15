@@ -8,7 +8,7 @@
  * Bump VERSION on deploys that change what's precached; it's what forces old
  * caches to be dropped on activate.
  */
-const VERSION = "2027-01b";
+const VERSION = "2027-01c";
 const CACHE = `fgta-shell-${VERSION}`;
 const SHELL_URLS = [
   /* "/" only, not "/index.html": Cloudflare Pages answers /index.html with a
@@ -19,6 +19,7 @@ const SHELL_URLS = [
   "/js/config.js",
   "/js/engine.js",
   "/js/app.js",
+  "/js/cutout.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
