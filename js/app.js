@@ -401,7 +401,7 @@ function renderChrome(){
   /* footer */
   $("foot").style.display = C("layout.footer") ? "" : "none";
   $("foot").innerHTML = `<span>${esc(C("layout.footerText"))}</span>${C("nav.archive.show") ? `<a href="#archive">${esc(C("nav.archive.label"))}</a>` : ""}
-    ${C("archive.legacy") ? `<a href="/2026.html">2026 site</a>` : ""}<a href="/admin.html">Admin</a>`;
+    ${C("archive.legacy") ? `<a href="/2026">2026 site</a>` : ""}<a href="/admin">Admin</a>`;
   const cur = navViews().find(v => v.id === UI.view);
   document.title = tpl(C("brand.tabTitle"), {page:cur ? cur.label : "FGTA"});
 }
@@ -808,7 +808,7 @@ function vArchive(){
   parts.push(`<section class="hero"><div class="wm">2026</div><div class="kick">Archive</div><h1 class="h-xl" style="margin-top:8px">${esc(C("archive.title"))}</h1><p>${esc(C("archive.intro"))}</p>
     <div class="hero-stats"><div><b class="num">${archiveGames().length}</b><span>singles</span></div><div><b class="num">${tournaments.filter(isArchive).length}</b><span>events</span></div>
     <div><b class="num">${D.posts.length - currentPosts().length}</b><span>posts</span></div></div>
-    ${C("archive.legacy") ? `<div style="margin-top:16px"><a class="btn" href="/2026.html">${esc(C("archive.legacyText"))} ↗</a></div>` : ""}</section>`);
+    ${C("archive.legacy") ? `<div style="margin-top:16px"><a class="btn" href="/2026">${esc(C("archive.legacyText"))} ↗</a></div>` : ""}</section>`);
   if(C("archive.elo")){
     const t = archiveElo().filter(p => visible(p.name));
     parts.push(`<section class="card" id="a-elo"><div class="card-h"><h2 class="h">Final Elo · 2026</h2><span class="more">classic Elo, the 2026 ladder</span></div>

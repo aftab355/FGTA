@@ -1,0 +1,14 @@
+# Cloudflare Pages response headers (Netlify reads this file too, and
+# netlify.toml says the same thing there).
+#
+# The service worker must never be cached: a stale sw.js blocks the browser's
+# update check and the installed app keeps showing an old deploy.
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# The admin page is not for search engines.
+/admin.html
+  X-Robots-Tag: noindex
