@@ -19,7 +19,7 @@ const MINUTES=+(process.argv[2]||90);
 
 (async()=>{
   const server=http.createServer((rq,rs)=>{
-    const rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'index.html';
+    const rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'2026.html';
     const f=path.join(APP,rel);
     if(!f.startsWith(APP)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){ rs.writeHead(404); return rs.end(); }
     rs.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});
@@ -33,7 +33,7 @@ const MINUTES=+(process.argv[2]||90);
   /* Supabase is the only thing on the page that wants the network; stub it
      rather than wait out five connection timeouts per run. */
   await page.route('**/cdn.jsdelivr.net/**', r=>r.fulfill({status:200,contentType:'text/javascript',body:'/*stub*/'}));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/2026.html',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(1500);
 
   const out=await page.evaluate(async(MIN)=>{

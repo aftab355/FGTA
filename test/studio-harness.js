@@ -20,7 +20,7 @@
 const {chromium} = require('./playwright.js');
 const path = require('path');
 
-const APP_URL = 'file://' + path.join(__dirname, '..', 'index.html');
+const APP_URL = 'file://' + path.join(__dirname, '..', '2026.html');
 
 /* Chromium may be a system build (CI images, this project's dev box) rather
    than one Playwright downloaded. Honour the same environment variable

@@ -22,7 +22,7 @@ if(!fs.existsSync(path.join(FIX,'dynamics.webm'))){
 
 (async()=>{
   const server=http.createServer((rq,rs)=>{
-    let rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'index.html';
+    let rel=decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'2026.html';
     let f=/\.webm$/.test(rel)?path.join(FIX,rel):path.join(APP,rel);
     if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){ rs.writeHead(404); return rs.end(); }
     const size=fs.statSync(f).size, type=MIME[path.extname(f)]||'application/octet-stream';
@@ -34,7 +34,7 @@ if(!fs.existsSync(path.join(FIX,'dynamics.webm'))){
     '--autoplay-policy=no-user-gesture-required']});
   const page=await browser.newPage();
   page.on('pageerror',e=>{ if(!/supabase/.test(e.message)) console.log('  [pageerror] '+e.message); });
-  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/2026.html',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(1500);
   const truth=JSON.parse(fs.readFileSync(path.join(FIX,'dynamics-truth.json'),'utf8'));
 

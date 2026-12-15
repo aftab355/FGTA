@@ -12,7 +12,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/jso
 
 (async()=>{
   const server=http.createServer((rq,rs)=>{
-    const f=path.join(APP, decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'index.html');
+    const f=path.join(APP, decodeURIComponent(rq.url.split('?')[0]).replace(/^\/+/,'')||'2026.html');
     if(!f.startsWith(APP)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){ rs.writeHead(404); return rs.end(); }
     rs.writeHead(200,{'Content-Type':MIME[path.extname(f)]||'application/octet-stream'});
     fs.createReadStream(f).pipe(rs);
@@ -21,7 +21,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/jso
   const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
   const page=await browser.newPage();
   page.on('pageerror',e=>{ if(!/supabase/.test(e.message)) console.log('  [pageerror] '+e.message); });
-  await page.goto('http://127.0.0.1:'+server.address().port+'/index.html',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:'+server.address().port+'/2026.html',{waitUntil:'domcontentloaded'});
   await page.waitForTimeout(1500);
 
   const out=await page.evaluate(()=>{

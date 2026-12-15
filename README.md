@@ -1,3 +1,25 @@
+# FGTA — 2027 site
+
+The live site is now a small app, not one 2.4 MB file:
+
+| File | What it is |
+|---|---|
+| `index.html`, `css/app.css`, `js/app.js` | The public site: Ladder, Home, Matches, Science (predict + analytics), Events, Archive, and the court-busy light in the header. |
+| `js/engine.js` | The rating and points arithmetic. Every `==== NAME-START/END ====` region is copied unchanged from the 2026 app, and the CI tests read them from this file. |
+| `js/config.js` | The one list of every setting. The site reads each with `C("key")`; the command centre draws a control for each. `test/config-schema.test.js` fails if a setting is never read. |
+| `admin.html`, `js/admin.js` | The command centre. It is a separate page, so it adds nothing to the public site's download or layout. |
+| `2026.html` | The whole 2026 app, kept as it was: the point tracker, video studio, streaming and everything else not carried over. |
+
+**Points.** The ladder is the race engine (wins add points, losses never cost any). It is still labelled "Elo" on the site; the label is a setting. The 2026 season's classic Elo table is in Archive, replayed from the same log with the same engine, so its numbers match the 2026 site exactly.
+
+**Seasons.** Everything before *Season → archive cutoff* (default 2026-11-04) belongs to the 2026 archive: games, posts, events. Games between the cutoff and *Season starts* (default 2027-03-20) show as offseason and score nothing. Both dates are settings.
+
+**Settings vs data in the command centre.** Settings (colours, wording, tabs, scoring numbers, player pictures and statuses) change a draft in your browser. *Preview draft* shows it on the real site; *Publish* writes it to `site_config.config.v27` for everyone (the 2026 studio's keys in that row are kept). Data (games, events, posts, schedule, court reports) are database rows and change when you save them.
+
+**Player pictures.** Upload in Players. Pictures are shrunk to 640 px WebP, which keeps transparency, and stored in the `comment-images` bucket under `avatars/`. Choose shape *cutout* for a transparent PNG to stand on the row without a frame.
+
+---
+
 # Handoff: FGTA Tennis Ladder App
 
 ## Overview

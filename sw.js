@@ -8,11 +8,15 @@
  * Bump VERSION on deploys that change what's precached; it's what forces old
  * caches to be dropped on activate.
  */
-const VERSION = "2026-09-14a";
+const VERSION = "2027-01a";
 const CACHE = `fgta-shell-${VERSION}`;
 const SHELL_URLS = [
   "/",
   "/index.html",
+  "/css/app.css",
+  "/js/config.js",
+  "/js/engine.js",
+  "/js/app.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
