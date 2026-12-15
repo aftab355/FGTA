@@ -249,6 +249,9 @@ function applyTheme(){
   r.dataset.railLabels = on(C("layout.railLabels"));
   r.dataset.sticky = on(C("layout.sticky"));
   r.dataset.wordItalic = on(C("brand.italic"));
+  r.dataset.fx = C("spotlight.fx");
+  r.dataset.backdrop = on(C("spotlight.backdrop") && C("spotlight.fx") !== "off");
+  st.setProperty("--holo", HOLO_TINT[C("spotlight.tint")] || C("theme.accent"));
   const tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.content = C("brand.themeColor");
   $("customCss").textContent = C("system.css") || "";
 }
@@ -377,6 +380,7 @@ function wCourt(){
 function renderChrome(){
   document.querySelectorAll("[data-mark]").forEach(e => { e.innerHTML = markSvg(); e.style.display = C("brand.mark") === "none" ? "none" : ""; });
   document.querySelectorAll("[data-word]").forEach(e => { e.textContent = C("brand.name"); e.className = "word " + (C("brand.wordStyle") === "solid" ? "" : C("brand.wordStyle")); });
+  $("stageWord").textContent = C("brand.name");
   $("brandSub").textContent = C("brand.sub"); $("brandSub").style.display = C("brand.showSub") ? "" : "none";
   $("railNav").innerHTML = navViews().map(v => `<a class="rail-i ${UI.view === v.id ? "on" : ""}" href="#${v.id}" aria-label="${esc(v.label)}">
     <svg viewBox="0 0 24 24">${ICONS[v.id]}</svg><span>${esc(v.label)}</span><small>${esc(v.label)}</small></a>`).join("");
@@ -492,6 +496,94 @@ function wTop(){
   if(!top.length) return "";
   return `<div class="card"><div class="card-h"><h3 class="h">${esc(C("text.topTitle"))}</h3></div>
     ${top.length ? `<div class="list">${top.map((x, i) => `<div class="li"><span class="num mu">${i + 1}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.p.body)}</span><span class="r mu">${esc(em)} ${x.n}</span></div>`).join("")}</div>` : `<div class="empty">${esc(C("text.feedEmpty"))}</div>`}</div>`;
+}
+
+/* ---- spotlight: player of the month, drawn as a hologram (desktop) ---- */
+const HOLO_TINT = {cyan:"#5ef0ff", gold:"#ffd36b", white:"#dfeaff"};
+const DESK = window.matchMedia("(min-width:1281px)");   // the left column exists
+const WIDE = window.matchMedia("(min-width:1600px)");   // room for a column of its own
+function spotlightPick(){
+  const forced = String(C("spotlight.player") || "").trim();
+  if(forced) return {name:roster().find(n => same(n, forced)) || forced, kick:C("spotlight.title"), month:true};
+  /* auto: most points earned in the last 30 days */
+  const since = Date.now() - 30 * DAY, tally = {};
+  table().forEach(p => p.log.forEach(x => {
+    if(x.kind !== "adjust" && x.pts > 0 && new Date(x.at).getTime() >= since) tally[p.name] = (tally[p.name] || 0) + x.pts;
+  }));
+  const best = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
+  if(best) return {name:best, kick:C("spotlight.title"), month:true};
+  /* a quiet month (the offseason): last season's number one holds the stage */
+  const last = archiveElo().filter(p => visible(p.name))[0];
+  return last ? {name:last.name, kick:"2026 ladder #1", month:false, rating:last.rating} : null;
+}
+function monthRecord(n){
+  const since = Date.now() - 30 * DAY; let w = 0, l = 0;
+  approved().forEach(m => {
+    if(dOf(m).getTime() < since || !(same(m.p1, n) || same(m.p2, n))) return;
+    const o = Number(m.outcome); if(o === 0.5) return;
+    if((o === 1) === same(m.p1, n)) w++; else l++;
+  });
+  return {w, l};
+}
+function holoFigure(n){
+  const p = playerCfg(n);
+  if(p.avatar){
+    const img = `<img src="${esc(p.avatar)}" alt="" decoding="async" style="${esc(`--px:${p.x}%;--py:${p.y}%`)}">`;
+    return `<div class="holo-fig pic ${p.shape === "cutout" ? "cut" : ""}"><div class="holo-img">${img}<i class="holo-sweep"></i></div>
+      <div class="holo-img chroma r">${img}</div><div class="holo-img chroma b">${img}</div></div>`;
+  }
+  /* no picture yet: a wireframe bust carrying the player's initials */
+  return `<div class="holo-fig sil"><svg viewBox="0 0 200 240" aria-hidden="true">
+    <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--holo)" stop-opacity=".55"/><stop offset="1" stop-color="var(--holo)" stop-opacity=".05"/></linearGradient>
+      <linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="hc"><circle cx="100" cy="78" r="40"/><path d="M18 240C22 178 58 146 100 146s78 32 82 94z"/></clipPath></defs>
+    <circle cx="100" cy="78" r="40" fill="url(#hg)" stroke="var(--holo)" stroke-width="1.4"/>
+    <ellipse cx="100" cy="78" rx="40" ry="13" fill="none" stroke="var(--holo)" stroke-opacity=".35"/>
+    <ellipse cx="100" cy="78" rx="14" ry="40" fill="none" stroke="var(--holo)" stroke-opacity=".35"/>
+    <path d="M18 240C22 178 58 146 100 146s78 32 82 94z" fill="url(#hg)" stroke="var(--holo)" stroke-width="1.4"/>
+    <path d="M100 146v94M58 160l10 80M142 160l-10 80" stroke="var(--holo)" stroke-opacity=".3" fill="none"/>
+    <text x="100" y="212" text-anchor="middle" font-family="var(--fd)" font-weight="800" font-size="40" fill="var(--holo)">${esc(initials(n))}</text>
+    <g clip-path="url(#hc)"><rect class="holo-sweep-r" x="0" y="0" width="200" height="44" fill="url(#hs)"/></g>
+  </svg></div>`;
+}
+function wSpotlight(){
+  if(!C("spotlight.show") || !DESK.matches) return "";
+  const pick = safe(spotlightPick, null);
+  if(!pick) return "";
+  const n = pick.name, row = table().find(p => same(p.name, n)), mr = monthRecord(n);
+  const quiet = !seasonGames().length;   // before the first game, this season's numbers are all zeros
+  const arch = archiveElo().filter(p => visible(p.name)), ai = arch.findIndex(p => same(p.name, n));
+  if(quiet && ai >= 0 && pick.rating == null) pick.rating = arch[ai].rating;
+  const stats = pick.month && !quiet
+    ? [[`${mr.w}–${mr.l}`, "last 30 days"], [row && row.rank ? "#" + row.rank : "–", "rank"], [fmtN(row ? row.points : 0), C("scoring.label")]]
+    : [[pick.rating != null ? fmtN(pick.rating) : "–", "2026 Elo"], [row ? `${row.career.w}–${row.career.l}${row.career.d ? "–" + row.career.d : ""}` : "–", "all-time"], [ai >= 0 ? "#" + (ai + 1) : "–", "2026 rank"]];
+  const month = pick.month ? fmtD(Date.now(), {month:"long", year:"numeric"}) : "Holding the stage";
+  return `<section class="spot" aria-label="${esc(pick.kick)}: ${esc(disp(n))}">
+    <div class="spot-h"><span class="spot-k">${esc(pick.kick)}</span><span class="spot-m">${esc(month)}</span></div>
+    <div class="holo"><div class="holo-grid"></div><div class="holo-beam"></div>${holoFigure(n)}
+      <div class="holo-base"><i></i><i></i><i></i></div>
+      <span class="holo-c tl"></span><span class="holo-c tr"></span><span class="holo-c bl"></span><span class="holo-c br"></span>
+      <div class="holo-id"><span>${esc(C("brand.name"))} · ID</span><b>${esc(code(n))}</b></div></div>
+    <div class="spot-nm">${esc(disp(n))}</div>
+    ${C("spotlight.note") ? `<div class="spot-note">${esc(C("spotlight.note"))}</div>` : ""}
+    <div class="spot-st">${stats.map(([v, k]) => `<div><b class="num">${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div></section>`;
+}
+
+/* ---- the big title across the top of a page (desktop) ---- */
+function pageHead(v){
+  if(!C("spotlight.pageHero") || v === "ladder" || v === "archive") return "";
+  const cur = navViews().find(x => x.id === v), s = season(), sg = seasonGames();
+  const players = new Set(currentGames().flatMap(m => [m.p1, m.p2])).size;
+  const st = {
+    home:    [["Posts", currentPosts().length], ["Games", currentGames().length], ["Players", roster().length]],
+    matches: [["Games", currentGames().length], ["Awaiting approval", pendingGames().length], ["Players", players], ["Scheduled", upcoming().length]],
+    science: [["Games analysed", sg.length], ["Players", roster().length], ["All-time games", approved().filter(countsForAnalysis).length]],
+    events:  [["Events", tournaments.filter(t => !isArchive(t)).length], ["Finished", tournaments.filter(t => !isArchive(t) && t.champion).length]]
+  }[v] || [];
+  const kick = {home:"The league feed", matches:"Results · report a game", science:"Predict · analyse", events:"Tournaments & titles"}[v] || "";
+  return `<section class="phead"><div class="phead-wm">${esc(cur ? cur.label : v)}</div>
+    <div class="kick"><b>${esc(s.name)}</b> · ${esc(kick)}</div><h1 class="h-xl">${esc(cur ? cur.label : v)}</h1>
+    <div class="phead-st">${st.map(([k, n]) => `<div><b class="num">${fmtN(n)}</b><span>${esc(k)}</span></div>`).join("")}</div><i class="phead-bar"></i></section>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -875,16 +967,26 @@ function columns(v){
   else if(v === "science"){ L.push(wStandingsMini, wSeason); R.push(wLeaders, wCourt); }
   else if(v === "events"){ L.push(wStandingsMini); R.push(wUpcoming, wCourt); }
   else if(v === "archive"){ L.push(wSeason); R.push(wArchiveChamps); }
-  const l = L.map(f => safe(f)).join("");
+  let l = L.map(f => safe(f)).join("");
   let r = R.map(f => safe(f)).join("");
   if(!r.trim() && v !== "archive") r = safe(wLastSeason);
-  return [l, r];
+  /* the hologram gets a column of its own when the screen has room for one */
+  const sp = safe(wSpotlight), leftOn = C("layout.left");
+  let st = "";
+  if(sp && WIDE.matches) st = sp;
+  else if(sp && leftOn) l = sp + l;
+  else if(sp) r = sp + r;
+  return [l, r, st];
 }
 function editing(){
   const a = document.activeElement;
   return a && $("app").contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
 }
 let _pendingRender = false;
+/* only touch what changed: a background refresh must not restart the
+   hologram's animations (or reset a scroll) when nothing moved */
+const _painted = {};
+function paint(id, html){ if(_painted[id] === html) return; _painted[id] = html; $(id).innerHTML = html; }
 function render(force){
   if(!D.loaded) return;
   if(!force && editing()){ _pendingRender = true; return; }
@@ -898,9 +1000,11 @@ function render(force){
   if(!nav.find(n => n.id === UI.view)) UI.view = nav.find(n => n.id === C("nav.default")) ? C("nav.default") : (nav[0] ? nav[0].id : "ladder");
   renderChrome();
   const fn = VIEWS[UI.view];
-  $("main").innerHTML = safe(fn, `<div class="card"><div class="empty">Something went wrong drawing this page.</div></div>`);
-  const [l, r] = columns(UI.view);
-  $("colL").innerHTML = l; $("colR").innerHTML = r;
+  const head = DESK.matches ? safe(() => pageHead(UI.view)) : "";
+  paint("main", head + safe(fn, `<div class="card"><div class="empty">Something went wrong drawing this page.</div></div>`));
+  const [l, r, st] = columns(UI.view);
+  paint("colL", l); paint("colR", r); paint("colS", st);
+  document.documentElement.dataset.stage = st ? "on" : "off";
 }
 
 function route(){
@@ -910,6 +1014,8 @@ function route(){
   UI.view = v; UI.sub = h[1] || null;
   if(v === "science" && h[1]) UI.sciTab = h[1];
   UI.courtOpen = false;
+  const m = $("main"); m.dataset.enter = ""; clearTimeout(route._t); route._t = setTimeout(() => delete m.dataset.enter, 900);
+  _painted.main = null;
   render(true);
 }
 
@@ -1043,6 +1149,23 @@ document.addEventListener("keydown", e => {
   if(e.key === "Enter" && $("modal").classList.contains("open") && e.target.closest("#modal")) signInGo();
 });
 window.addEventListener("hashchange", route);
+[DESK, WIDE].forEach(q => q.addEventListener("change", () => render(true)));
+/* desktop: the hologram tilts toward the pointer, and panels catch a soft light where it is */
+document.addEventListener("pointermove", e => {
+  if(e.pointerType !== "mouse" || C("spotlight.fx") !== "full" || !DESK.matches) return;
+  const spot = e.target.closest && e.target.closest(".spot");
+  if(spot){
+    const b = spot.getBoundingClientRect();
+    spot.style.setProperty("--ry", (((e.clientX - b.left) / b.width) - .5) * 14 + "deg");
+    spot.style.setProperty("--rx", (.5 - ((e.clientY - b.top) / b.height)) * 10 + "deg");
+  }
+  const card = e.target.closest && e.target.closest(".card,.phead,.hero");
+  if(card){ const b = card.getBoundingClientRect(); card.style.setProperty("--mx", e.clientX - b.left + "px"); card.style.setProperty("--my", e.clientY - b.top + "px"); }
+}, {passive:true});
+document.addEventListener("pointerout", e => {
+  const spot = e.target.closest && e.target.closest(".spot");
+  if(spot && !spot.contains(e.relatedTarget)){ spot.style.setProperty("--rx", "0deg"); spot.style.setProperty("--ry", "0deg"); }
+}, {passive:true});
 
 /* ------------------------------------------------------------------ */
 /* boot                                                                */
