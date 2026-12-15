@@ -8,11 +8,13 @@
  * Bump VERSION on deploys that change what's precached; it's what forces old
  * caches to be dropped on activate.
  */
-const VERSION = "2027-01a";
+const VERSION = "2027-01b";
 const CACHE = `fgta-shell-${VERSION}`;
 const SHELL_URLS = [
+  /* "/" only, not "/index.html": Cloudflare Pages answers /index.html with a
+     redirect to /, and a cached redirected response cannot be served for a
+     navigation — the offline shell would fail exactly when it is needed. */
   "/",
-  "/index.html",
   "/css/app.css",
   "/js/config.js",
   "/js/engine.js",
@@ -72,7 +74,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE).then((cache) => cache.put(req, copy));
           return res;
         })
-        .catch(() => caches.match(req).then((res) => res || caches.match("/index.html")))
+        .catch(() => caches.match(req).then((res) => res || caches.match("/")))
     );
     return;
   }

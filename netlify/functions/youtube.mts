@@ -175,11 +175,14 @@ async function oneVideo(id: string, key: string) {
   return item ? shape(item) : null;
 }
 
-export default async (req: Request) => {
+/* Host-neutral: Netlify passes process.env (below), Cloudflare Pages passes
+   its env binding (functions/api/youtube.ts). Nothing else differs. */
+export type Env = { YOUTUBE_API_KEY?: string; YOUTUBE_CHANNEL_ID?: string };
+export async function handle(req: Request, env: Env) {
   const url = new URL(req.url);
   const action = url.searchParams.get("action") || "live";
-  const key = process.env.YOUTUBE_API_KEY || "";
-  const channelId = process.env.YOUTUBE_CHANNEL_ID || "";
+  const key = env.YOUTUBE_API_KEY || "";
+  const channelId = env.YOUTUBE_CHANNEL_ID || "";
 
   // Not configured is a normal, expected state for a fresh deploy — the app
   // falls back to "paste a link" and says what's missing, rather than looking
@@ -253,6 +256,8 @@ export default async (req: Request) => {
     if (old) return json(old, 30);
     return json({ error: quota ? "quota" : "upstream", reason, detail }, quota ? 300 : 15);
   }
-};
+}
+
+export default (req: Request) => handle(req, process.env as Env);
 
 export const config = { path: "/api/youtube" };
